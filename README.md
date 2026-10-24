@@ -1,0 +1,174 @@
+# SmartSurplus AI – Intelligent Surplus Resource Matching Platform
+
+SmartSurplus AI is a full-stack, AI-driven platform built to combat food and resource wastage by intelligently connecting commercial donors (restaurants, hostels, supermarkets, banquet organizers, and households) with verified NGOs, orphanages, shelters, and community food banks.
+
+---
+
+## 🌟 Key Features
+
+1. **Multi-Factor AI Recommendation Engine (FastAPI + Python ML)**
+   - Computes multi-objective recommendation scores across candidate shelters using Haversine distance decay, shelf-life spoilage urgency, shelter capacity utilization, storage compatibility (cold chain / thermal), and historical reliability ratings.
+   - Explainable AI (XAI) breakdown with human-readable rationale for every match.
+
+2. **Donor Surplus Submission Flow**
+   - Submit surplus food with category tags, quantity, perishable flags, real-time shelf-life slider (1h - 48h), storage requirements, and GPS coordinates.
+   - Instant simulated match preview before dispatch.
+
+3. **Role-Based Context Switcher (Live Interactive Demo)**
+   - 1-click switch between **Donor** (*The Grand Bistro*), **Verified NGO** (*City Hope Children's Shelter*), **Transporter Driver** (*Rahul Verma - Eco-Van*), and **Platform Administrator**.
+
+4. **Live Pickup Assignment & Delivery Telemetry**
+   - 5-stage milestone tracking: `Scheduled` ➔ `Dispatched` ➔ `Collected (Quality Verified)` ➔ `In Transit` ➔ `Delivered`.
+   - Real-time route telemetry simulation with live vehicle movement and ETA.
+   - Digital OTP handshake verification code for proof of delivery.
+
+5. **Environmental Impact & Sustainability Analytics**
+   - Real-time calculation of surplus food diverted (kg), nutritious meals provided, and Greenhouse Gas $CO_2e$ emissions prevented.
+   - Carbon offset equivalencies (passenger car km avoided, urban trees planted equivalent).
+   - Monthly trend visualizations and partner leaderboard.
+
+6. **Resilient Dual-Mode Database Architecture**
+   - Connects to **MongoDB / MongoDB Atlas** via Mongoose when configured in `.env`.
+   - Automatically activates a zero-crash reactive in-memory data store with realistic seed data if a local MongoDB daemon is not running, ensuring 100% out-of-the-box evaluation.
+
+---
+
+## 🛠️ Architecture & Tech Stack
+
+```mermaid
+graph TD
+    A[React.js + Tailwind CSS Frontend\nPort 3000] -->|REST API / JWT| B[Node.js + Express.js Backend\nPort 5000]
+    B -->|HTTP Inference Request| C[Python + FastAPI AI Service\nPort 8000]
+    C -->|Haversine + Urgency + ML Scorer| C
+    B -->|Mongoose / Fallback Store| D[(MongoDB / In-Memory Store)]
+    B -->|Live Milestones & OTP| E[Logistics & Tracking Engine]
+```
+
+- **Frontend**: React.js (Vite) + Tailwind CSS + Lucide React Icons
+- **Backend**: Node.js + Express.js + Mongoose + JWT
+- **AI Microservice**: Python 3.11 + FastAPI + Uvicorn + Scikit-Learn / TensorFlow + NumPy
+- **Database**: MongoDB (with seamless in-memory fallback for immediate testing)
+- **Authentication**: JWT with Role-Based Access Control (RBAC)
+- **Deployment Ready**: Vercel (Frontend) + Render (Backend & AI Microservice)
+
+---
+
+## 🚀 Quick Start (Local Setup)
+
+### Prerequisites
+- **Node.js**: v18+ or v20+
+- **Python**: v3.10+ or v3.11+
+- **MongoDB**: (Optional; built-in in-memory fallback runs out of the box)
+
+---
+
+### Option A: 1-Click Launch (Windows)
+Double-click `start.bat` or run:
+```powershell
+.\start.ps1
+```
+This automatically launches all three services in separate terminals:
+- **Frontend Web UI**: [http://localhost:3000](http://localhost:3000)
+- **Backend API**: [http://localhost:5000/api/health](http://localhost:5000/api/health)
+- **AI Microservice Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+---
+
+### Option B: Manual Setup
+
+#### 1. AI Recommendation Microservice
+```bash
+cd ai-service
+pip install -r requirements.txt
+python -m uvicorn main:app --reload --port 8000
+```
+
+#### 2. Express Backend API
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+#### 3. React Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## 📡 REST API Documentation
+
+### 1. Authentication (`/api/auth`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/auth/login` | Authenticate user & issue JWT |
+| `POST` | `/api/auth/register` | Register donor or NGO partner |
+| `GET` | `/api/auth/me` | Fetch active authenticated profile |
+| `GET` | `/api/auth/demo-users` | Fetch list of pre-configured demo roles |
+| `POST` | `/api/auth/switch/:userId` | Instant role switch for live testing |
+
+### 2. Surplus Resources (`/api/surplus`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/surplus` | List all surplus items (filters: category, status) |
+| `POST` | `/api/surplus` | Submit surplus donation & trigger initial AI match |
+| `GET` | `/api/surplus/:id` | Get specific surplus details |
+| `GET` | `/api/surplus/:id/matches` | Call AI engine to evaluate candidate recipients |
+| `POST` | `/api/surplus/:id/claim` | NGO claims resource & schedules pickup |
+
+### 3. Deliveries & Telemetry (`/api/deliveries`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/deliveries` | List active & past deliveries |
+| `POST` | `/api/deliveries/:id/advance` | Progress delivery to next pipeline stage |
+| `POST` | `/api/deliveries/:id/verify-otp` | Secure digital OTP handover verification |
+
+### 4. Sustainability Analytics (`/api/analytics`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/analytics/impact` | Aggregate kg diverted, meals, CO₂ offset & trends |
+| `GET` | `/api/analytics/notifications` | Real-time activity alert feed |
+
+---
+
+## 🧠 AI Recommendation Algorithm Details
+
+The matching score $S_{total}$ for each candidate recipient is computed as a weighted multi-criteria objective:
+
+$$S_{total} = w_1 S_{dist} + w_2 S_{cat} + w_3 S_{cap} + w_4 S_{urg} + w_5 S_{rel}$$
+
+Where:
+- **$S_{dist}$ (Proximity Factor)**: Computed via Haversine great-circle formula between coordinates $(\text{lat}_1, \text{lon}_1)$ and $(\text{lat}_2, \text{lon}_2)$. Clamped and decayed with penalty if $T_{\text{transit}} > T_{\text{shelf-life}}$.
+- **$S_{cat}$ (Category & Storage Alignment)**: Checks category compatibility. Awards a bonus multiplier if temperature-controlled cooked meals/dairy match an NGO with verified cold storage.
+- **$S_{cap}$ (Demand Balance)**: Balances surplus portions against the shelter's daily beneficiary demand ratio $Q_{\text{surplus}} / C_{\text{daily}}$ to prevent over-allocation and spoilage.
+- **$S_{urg}$ (Shelf-Life Decay)**: Exponential priority decay function accelerating urgency for food with $\le 4$ hours remaining.
+- **$S_{rel}$ (Reliability Index)**: Historical on-time pickup and zero-waste verification rating.
+
+---
+
+## ☁️ Deployment Guide
+
+### Frontend Deployment (Vercel)
+1. Push code to GitHub repository.
+2. In Vercel, import the repository and set Root Directory to `frontend`.
+3. Set Build Command to `npm run build` and Output Directory to `dist`.
+4. Configure environment variable `VITE_API_URL` pointing to the deployed backend.
+
+### Backend Deployment (Render)
+1. In Render, create a **Web Service** with Root Directory set to `backend`.
+2. Build Command: `npm install`
+3. Start Command: `node src/server.js`
+4. Set Environment Variables:
+   - `PORT=5000`
+   - `MONGODB_URI=mongodb+srv://<user>:<password>@cluster.mongodb.net/smartsurplus`
+   - `AI_SERVICE_URL=https://<your-fastapi-service>.onrender.com`
+   - `JWT_SECRET=your_jwt_secret`
+
+### AI Microservice Deployment (Render / Railway)
+1. Create a **Web Service** with Root Directory set to `ai-service`.
+2. Build Command: `pip install -r requirements.txt`
+3. Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
