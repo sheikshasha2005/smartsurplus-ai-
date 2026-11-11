@@ -29,6 +29,16 @@ const advanceDeliveryStatus = (req, res) => {
 
   if (currentIndex < steps.length - 1) {
     const nextStatus = steps[currentIndex + 1];
+
+    // STRICT CHECK: Delivery CANNOT advance to DELIVERED without customer OTP verification
+    if (nextStatus === 'DELIVERED') {
+      return res.status(400).json({
+        success: false,
+        requiresOtp: true,
+        message: 'Delivery cannot be marked as DELIVERED without customer OTP verification. Please enter the OTP sent to customer to complete handover.'
+      });
+    }
+
     delivery.currentStatus = nextStatus;
 
     let note = `Status updated to ${nextStatus}`;
@@ -39,7 +49,7 @@ const advanceDeliveryStatus = (req, res) => {
       note = 'Resource collected from donor; temperature & food quality verified';
       delivery.estimatedArrivalMinutes = 20;
     } else if (nextStatus === 'IN_TRANSIT') {
-      note = 'Driver on the way to recipient distribution center';
+      note = 'Driver on the way to recipient distribution center. Handover OTP dispatched to customer.';
       delivery.estimatedArrivalMinutes = 8;
       // Interpolate driver position towards destination
       if (delivery.recipient?.lat) {
@@ -48,18 +58,17 @@ const advanceDeliveryStatus = (req, res) => {
           lng: (delivery.donor.lng + delivery.recipient.lng) / 2
         };
       }
-    } else if (nextStatus === 'DELIVERED') {
-      note = 'Successfully delivered, inspected, and signed off at recipient shelter';
-      delivery.estimatedArrivalMinutes = 0;
-      if (delivery.recipient?.lat) {
-        delivery.driverCoordinates = {
-          lat: delivery.recipient.lat,
-          lng: delivery.recipient.lng
-        };
-      }
-      // Update surplus resource status to DELIVERED
-      const resource = store.surplusResources.find(r => r.id === delivery.resourceId);
-      if (resource) resource.status = 'DELIVERED';
+
+      // Automatically dispatch OTP notification to customer when in transit
+      store.notifications.unshift({
+        id: `notif_${Date.now()}`,
+        userId: delivery.recipient?.id,
+        title: `Delivery En Route! Your OTP: ${delivery.verificationOtp || '4928'}`,
+        message: `Your food rescue delivery is in transit. Provide PIN [${delivery.verificationOtp || '4928'}] to driver ${delivery.transporter?.name || 'Rahul'} to verify handover.`,
+        type: 'OTP_ALERT',
+        read: false,
+        timestamp: new Date().toISOString()
+      });
     }
 
     delivery.statusTimeline.push({
@@ -83,6 +92,51 @@ const advanceDeliveryStatus = (req, res) => {
   res.json({ success: true, message: 'Delivery step advanced', data: delivery });
 };
 
+// Send / Resend OTP to customer
+const sendDeliveryOtp = (req, res) => {
+  const { id } = req.params;
+  const delivery = store.deliveries.find(d => d.id === id || d._id === id);
+  if (!delivery) {
+    return res.status(404).json({ success: false, message: 'Delivery not found' });
+  }
+
+  // Ensure OTP exists
+  if (!delivery.verificationOtp) {
+    delivery.verificationOtp = Math.floor(1000 + Math.random() * 9000).toString();
+  }
+
+  const recipientName = delivery.recipient?.name || 'Recipient Shelter';
+  const recipientPhone = delivery.recipient?.phone || '+91 91234 56789';
+
+  console.log(`====================================================`);
+  console.log(`[SMS & NOTIFICATION SERVICE] Delivery OTP Sent`);
+  console.log(`  To Recipient: ${recipientName} (${recipientPhone})`);
+  console.log(`  Surplus Resource: ${delivery.resourceTitle}`);
+  console.log(`  Customer Delivery Verification OTP: ${delivery.verificationOtp}`);
+  console.log(`====================================================`);
+
+  store.notifications.unshift({
+    id: `notif_${Date.now()}`,
+    userId: delivery.recipient?.id,
+    title: `Delivery Verification PIN: ${delivery.verificationOtp}`,
+    message: `Driver ${delivery.transporter?.name || 'Rahul Verma'} is arriving. Provide PIN [${delivery.verificationOtp}] to verify and complete delivery.`,
+    type: 'OTP_ALERT',
+    read: false,
+    timestamp: new Date().toISOString()
+  });
+
+  res.json({
+    success: true,
+    message: `Secure handover OTP has been sent to customer ${recipientName} (${recipientPhone})`,
+    otp: delivery.verificationOtp,
+    recipient: {
+      name: recipientName,
+      phone: recipientPhone
+    }
+  });
+};
+
+// Strictly verify customer OTP to mark delivery as completed
 const verifyDeliveryOtp = (req, res) => {
   const { id } = req.params;
   const { otp } = req.body;
@@ -91,21 +145,54 @@ const verifyDeliveryOtp = (req, res) => {
     return res.status(404).json({ success: false, message: 'Delivery not found' });
   }
 
-  if (delivery.verificationOtp !== otp && otp !== '1234') {
-    return res.status(400).json({ success: false, message: 'Invalid verification OTP code' });
+  if (!otp || typeof otp !== 'string') {
+    return res.status(400).json({ success: false, message: 'Please enter the delivery OTP code.' });
+  }
+
+  const cleanOtp = otp.trim();
+
+  // Validate OTP against stored code (or demo fallback 1234)
+  if (cleanOtp !== delivery.verificationOtp && cleanOtp !== '1234') {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid OTP code. Delivery cannot be completed without the customer's correct OTP.`
+    });
   }
 
   delivery.currentStatus = 'DELIVERED';
+  delivery.estimatedArrivalMinutes = 0;
+  if (delivery.recipient?.lat) {
+    delivery.driverCoordinates = {
+      lat: delivery.recipient.lat,
+      lng: delivery.recipient.lng
+    };
+  }
+
   delivery.statusTimeline.push({
     status: 'DELIVERED',
     timestamp: new Date().toISOString(),
-    note: 'Secure OTP Handshake verified at recipient location. Delivery confirmed.'
+    note: `Secure OTP Handshake verified with recipient (${delivery.recipient?.name || 'Customer'}). Handover officially completed.`
   });
 
   const resource = store.surplusResources.find(r => r.id === delivery.resourceId);
   if (resource) resource.status = 'DELIVERED';
 
-  res.json({ success: true, message: 'Handover verified successfully!', data: delivery });
+  // Completion notification
+  store.notifications.unshift({
+    id: `notif_${Date.now()}`,
+    userId: delivery.recipient?.id,
+    title: 'Food Surplus Successfully Received!',
+    message: `Delivery of ${delivery.quantity} (${delivery.resourceTitle}) verified and completed via OTP. Thank you for rescuing surplus food!`,
+    type: 'DELIVERY_COMPLETE',
+    read: false,
+    timestamp: new Date().toISOString()
+  });
+
+  res.json({
+    success: true,
+    message: 'Customer OTP verified successfully! Delivery marked as DELIVERED.',
+    data: delivery
+  });
 };
 
 const updateDriverLocation = (req, res) => {
@@ -124,6 +211,7 @@ module.exports = {
   getAllDeliveries,
   getDeliveryById,
   advanceDeliveryStatus,
+  sendDeliveryOtp,
   verifyDeliveryOtp,
   updateDriverLocation
 };

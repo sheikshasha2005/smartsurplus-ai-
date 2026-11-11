@@ -18,6 +18,38 @@ export const api = {
     });
     return res.json();
   },
+  register: async (userData) => {
+    const res = await fetch(`${API_BASE}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData)
+    });
+    return res.json();
+  },
+  forgotPassword: async (email) => {
+    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    return res.json();
+  },
+  resetPassword: async (email, code, newPassword) => {
+    const res = await fetch(`${API_BASE}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, newPassword })
+    });
+    return res.json();
+  },
+  getSignIns: async () => {
+    const res = await fetch(`${API_BASE}/auth/signins`, { headers: getHeaders() });
+    return res.json();
+  },
+  getAllUsers: async () => {
+    const res = await fetch(`${API_BASE}/auth/users`, { headers: getHeaders() });
+    return res.json();
+  },
   getCurrentUser: async () => {
     const res = await fetch(`${API_BASE}/auth/me`, { headers: getHeaders() });
     return res.json();
@@ -76,6 +108,13 @@ export const api = {
   },
   advanceDelivery: async (id) => {
     const res = await fetch(`${API_BASE}/deliveries/${id}/advance`, {
+      method: 'POST',
+      headers: getHeaders()
+    });
+    return res.json();
+  },
+  sendDeliveryOtp: async (id) => {
+    const res = await fetch(`${API_BASE}/deliveries/${id}/send-otp`, {
       method: 'POST',
       headers: getHeaders()
     });

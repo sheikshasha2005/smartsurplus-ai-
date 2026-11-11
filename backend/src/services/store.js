@@ -1,10 +1,16 @@
-// In-memory data store with realistic seed data
+// Default bcrypt hashes:
+// 'password123': $2a$10$fS9FD17L4DRC0zruJwFg4eVa.A7cmD18KlY.EnLuxNtAkXCr8Ju8O
+// 'admin123':    $2a$10$xVEIB2bcvCMB7ctGpQRti.3wPYGYAq2rf2W4pGByWiyoej5RqzbK.
+const DEFAULT_USER_PW_HASH = "$2a$10$fS9FD17L4DRC0zruJwFg4eVa.A7cmD18KlY.EnLuxNtAkXCr8Ju8O";
+const DEFAULT_ADMIN_PW_HASH = "$2a$10$xVEIB2bcvCMB7ctGpQRti.3wPYGYAq2rf2W4pGByWiyoej5RqzbK.";
+
 let users = [
   {
     id: "usr_donor_1",
     _id: "usr_donor_1",
     name: "The Grand Bistro & Banquet",
     email: "bistro@example.com",
+    password: DEFAULT_USER_PW_HASH,
     role: "donor",
     organizationType: "Restaurant",
     phone: "+91 98765 43210",
@@ -15,13 +21,16 @@ let users = [
     },
     verified: true,
     donatedCount: 28,
-    totalKgDonated: 1420
+    totalKgDonated: 1420,
+    lastLogin: new Date(Date.now() - 25 * 60000).toISOString(),
+    loginCount: 14
   },
   {
     id: "usr_donor_2",
     _id: "usr_donor_2",
     name: "FreshMart Hypermarket",
     email: "freshmart@example.com",
+    password: DEFAULT_USER_PW_HASH,
     role: "donor",
     organizationType: "Supermarket",
     phone: "+91 98450 11223",
@@ -32,13 +41,16 @@ let users = [
     },
     verified: true,
     donatedCount: 45,
-    totalKgDonated: 2800
+    totalKgDonated: 2800,
+    lastLogin: new Date(Date.now() - 120 * 60000).toISOString(),
+    loginCount: 32
   },
   {
     id: "usr_ngo_1",
     _id: "usr_ngo_1",
     name: "City Hope Children's Shelter",
     email: "cityhope@ngo.org",
+    password: DEFAULT_USER_PW_HASH,
     role: "ngo",
     organizationType: "Shelter & Child Care",
     phone: "+91 91234 56789",
@@ -52,13 +64,16 @@ let users = [
     hasColdStorage: true,
     reliabilityRating: 4.9,
     verified: true,
-    mealsReceived: 3450
+    mealsReceived: 3450,
+    lastLogin: new Date(Date.now() - 55 * 60000).toISOString(),
+    loginCount: 21
   },
   {
     id: "usr_ngo_2",
     _id: "usr_ngo_2",
     name: "Grace Elder Haven",
     email: "grace@eldercare.org",
+    password: DEFAULT_USER_PW_HASH,
     role: "ngo",
     organizationType: "Old Age Home",
     phone: "+91 97890 12345",
@@ -72,13 +87,16 @@ let users = [
     hasColdStorage: false,
     reliabilityRating: 4.7,
     verified: true,
-    mealsReceived: 1820
+    mealsReceived: 1820,
+    lastLogin: new Date(Date.now() - 360 * 60000).toISOString(),
+    loginCount: 8
   },
   {
     id: "usr_ngo_3",
     _id: "usr_ngo_3",
     name: "Community Harvest Food Kitchen",
     email: "harvest@community.org",
+    password: DEFAULT_USER_PW_HASH,
     role: "ngo",
     organizationType: "Community Kitchen",
     phone: "+91 99001 22334",
@@ -92,30 +110,38 @@ let users = [
     hasColdStorage: true,
     reliabilityRating: 4.8,
     verified: true,
-    mealsReceived: 6200
+    mealsReceived: 6200,
+    lastLogin: new Date(Date.now() - 240 * 60000).toISOString(),
+    loginCount: 19
   },
   {
     id: "usr_driver_1",
     _id: "usr_driver_1",
     name: "Rahul Verma (Eco-Van Transit)",
     email: "rahul.transit@smartsurplus.org",
+    password: DEFAULT_USER_PW_HASH,
     role: "volunteer",
     organizationType: "Volunteer Logistics",
     phone: "+91 98111 22334",
     vehicleType: "Insulated Van (Cold Chain Capable)",
     vehiclePlate: "KA-01-MJ-4021",
     currentLocation: { lat: 12.9750, lng: 77.6000 },
-    verified: true
+    verified: true,
+    lastLogin: new Date(Date.now() - 10 * 60000).toISOString(),
+    loginCount: 47
   },
   {
     id: "usr_admin_1",
     _id: "usr_admin_1",
     name: "SmartSurplus Central Admin",
     email: "admin@smartsurplus.ai",
+    password: DEFAULT_ADMIN_PW_HASH,
     role: "admin",
     organizationType: "Platform Administration",
     phone: "+91 80 4000 9000",
-    verified: true
+    verified: true,
+    lastLogin: new Date(Date.now() - 5 * 60000).toISOString(),
+    loginCount: 12
   }
 ];
 
@@ -309,10 +335,102 @@ let notifications = [
   }
 ];
 
+let signInLogs = [
+  {
+    id: "log_001",
+    _id: "log_001",
+    userId: "usr_admin_1",
+    userName: "SmartSurplus Central Admin",
+    userEmail: "admin@smartsurplus.ai",
+    role: "admin",
+    organizationType: "Platform Administration",
+    loginMethod: "email_password",
+    ipAddress: "192.168.1.105",
+    userAgent: "Chrome 124.0 / Windows 11",
+    status: "SUCCESS",
+    timestamp: new Date(Date.now() - 5 * 60000).toISOString()
+  },
+  {
+    id: "log_002",
+    _id: "log_002",
+    userId: "usr_driver_1",
+    userName: "Rahul Verma (Eco-Van Transit)",
+    userEmail: "rahul.transit@smartsurplus.org",
+    role: "volunteer",
+    organizationType: "Volunteer Logistics",
+    loginMethod: "email_password",
+    ipAddress: "106.51.72.18",
+    userAgent: "Mobile Safari / iOS 17.4",
+    status: "SUCCESS",
+    timestamp: new Date(Date.now() - 10 * 60000).toISOString()
+  },
+  {
+    id: "log_003",
+    _id: "log_003",
+    userId: "usr_donor_1",
+    userName: "The Grand Bistro & Banquet",
+    userEmail: "bistro@example.com",
+    role: "donor",
+    organizationType: "Restaurant",
+    loginMethod: "email_password",
+    ipAddress: "49.207.214.92",
+    userAgent: "Chrome 124.0 / Windows 11",
+    status: "SUCCESS",
+    timestamp: new Date(Date.now() - 25 * 60000).toISOString()
+  },
+  {
+    id: "log_004",
+    _id: "log_004",
+    userId: "usr_ngo_1",
+    userName: "City Hope Children's Shelter",
+    userEmail: "cityhope@ngo.org",
+    role: "ngo",
+    organizationType: "Shelter & Child Care",
+    loginMethod: "email_password",
+    ipAddress: "182.74.88.130",
+    userAgent: "Firefox 125.0 / macOS",
+    status: "SUCCESS",
+    timestamp: new Date(Date.now() - 55 * 60000).toISOString()
+  },
+  {
+    id: "log_005",
+    _id: "log_005",
+    userId: "usr_donor_2",
+    userName: "FreshMart Hypermarket",
+    userEmail: "freshmart@example.com",
+    role: "donor",
+    organizationType: "Supermarket",
+    loginMethod: "email_password",
+    ipAddress: "115.99.140.22",
+    userAgent: "Edge 124.0 / Windows 11",
+    status: "SUCCESS",
+    timestamp: new Date(Date.now() - 120 * 60000).toISOString()
+  }
+];
+
+const addSignInLog = (logEntry) => {
+  const newLog = {
+    id: `log_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    _id: `log_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    timestamp: new Date().toISOString(),
+    status: 'SUCCESS',
+    loginMethod: 'email_password',
+    ...logEntry
+  };
+  signInLogs.unshift(newLog); // Put newest at the front
+  // Keep last 200 logs
+  if (signInLogs.length > 200) {
+    signInLogs.pop();
+  }
+  return newLog;
+};
+
 module.exports = {
   users,
   surplusResources,
   deliveries,
   notifications,
+  signInLogs,
+  addSignInLog,
   getNgoCandidates: () => users.filter(u => u.role === 'ngo')
 };

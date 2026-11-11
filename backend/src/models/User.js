@@ -17,6 +17,8 @@ const UserSchema = new mongoose.Schema({
   hasColdStorage: { type: Boolean, default: false },
   reliabilityRating: { type: Number, default: 4.8 },
   verified: { type: Boolean, default: true },
+  lastLogin: { type: Date, default: Date.now },
+  loginCount: { type: Number, default: 1 },
   createdAt: { type: Date, default: Date.now }
 });
 

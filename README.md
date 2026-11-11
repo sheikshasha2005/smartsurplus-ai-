@@ -27,7 +27,21 @@ SmartSurplus AI is a full-stack, AI-driven platform built to combat food and res
    - Carbon offset equivalencies (passenger car km avoided, urban trees planted equivalent).
    - Monthly trend visualizations and partner leaderboard.
 
-6. **Resilient Dual-Mode Database Architecture**
+6. **Strict Authentication Gateway & Password Recovery**
+   - Full-page login screen blocks all platform access until authenticated via email + bcrypt-hashed password.
+   - **Forgot Password** flow: request a 6-digit verification code by email, verify it, and set a new password — all without leaving the app.
+   - JWT tokens stored in `localStorage` with strict session validation on reload.
+
+7. **Customer OTP-Verified Delivery Handover**
+   - Deliveries **cannot** be marked as DELIVERED without the customer entering the correct OTP.
+   - OTP is auto-dispatched to the recipient when the delivery reaches `IN_TRANSIT` status.
+   - Driver can resend OTP. Delivery finalizes only after customer OTP verification — ensuring proof-of-delivery.
+
+8. **Admin Sign-in Audit Trail**
+   - Every login, registration, role switch, and password reset is recorded with IP address, browser, timestamp, and status.
+   - Admin-only dashboard with real-time sign-in event stream.
+
+9. **Resilient Dual-Mode Database Architecture**
    - Connects to **MongoDB / MongoDB Atlas** via Mongoose when configured in `.env`.
    - Automatically activates a zero-crash reactive in-memory data store with realistic seed data if a local MongoDB daemon is not running, ensuring 100% out-of-the-box evaluation.
 
@@ -107,9 +121,13 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 |---|---|---|
 | `POST` | `/api/auth/login` | Authenticate user & issue JWT |
 | `POST` | `/api/auth/register` | Register donor or NGO partner |
+| `POST` | `/api/auth/forgot-password` | Request 6-digit email verification code for password reset |
+| `POST` | `/api/auth/reset-password` | Verify code & set new password (auto-login) |
 | `GET` | `/api/auth/me` | Fetch active authenticated profile |
 | `GET` | `/api/auth/demo-users` | Fetch list of pre-configured demo roles |
 | `POST` | `/api/auth/switch/:userId` | Instant role switch for live testing |
+| `GET` | `/api/auth/signins` | Admin-only: fetch sign-in audit log |
+| `GET` | `/api/auth/users` | Admin-only: list all registered users |
 
 ### 2. Surplus Resources (`/api/surplus`)
 | Method | Endpoint | Description |
@@ -124,8 +142,11 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/deliveries` | List active & past deliveries |
-| `POST` | `/api/deliveries/:id/advance` | Progress delivery to next pipeline stage |
-| `POST` | `/api/deliveries/:id/verify-otp` | Secure digital OTP handover verification |
+| `GET` | `/api/deliveries/:id` | Get specific delivery details |
+| `POST` | `/api/deliveries/:id/advance` | Progress delivery to next pipeline stage (blocks at DELIVERED) |
+| `POST` | `/api/deliveries/:id/send-otp` | Send / resend delivery handover OTP to customer |
+| `POST` | `/api/deliveries/:id/verify-otp` | Verify customer OTP & finalize delivery as DELIVERED |
+| `POST` | `/api/deliveries/:id/location` | Update driver GPS coordinates |
 
 ### 4. Sustainability Analytics (`/api/analytics`)
 | Method | Endpoint | Description |

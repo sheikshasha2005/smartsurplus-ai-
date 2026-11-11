@@ -25,12 +25,29 @@ const authenticateToken = (req, res, next) => {
   });
 };
 
+const requireAdmin = (req, res, next) => {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied: Administrator privileges required'
+    });
+  }
+  next();
+};
+
 const generateToken = (user) => {
   return jwt.sign(
-    { id: user.id || user._id, email: user.email, role: user.role, name: user.name },
+    { 
+      id: user.id || user._id, 
+      email: user.email, 
+      role: user.role, 
+      name: user.name,
+      organizationType: user.organizationType 
+    },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
 };
 
-module.exports = { authenticateToken, generateToken };
+module.exports = { authenticateToken, requireAdmin, generateToken };
+
