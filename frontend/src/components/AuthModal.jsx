@@ -38,7 +38,6 @@ export const AuthModal = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [previewCode, setPreviewCode] = useState('');
 
   // Form State
   const [email, setEmail] = useState('');
@@ -62,7 +61,6 @@ export const AuthModal = () => {
     }
     setErrorMsg('');
     setSuccessMsg('');
-    setPreviewCode('');
   }, [authModalMode, isAuthModalOpen]);
 
   // Handle ESC key to close modal
@@ -141,7 +139,6 @@ export const AuthModal = () => {
     const res = await forgotPassword(forgotEmail);
     if (res && res.success) {
       setForgotStep(2);
-      setPreviewCode(res.previewCode || '');
       setSuccessMsg(res.message || `Verification code sent to ${forgotEmail}`);
     } else {
       setErrorMsg(res?.message || 'Failed to send reset code.');
@@ -294,15 +291,6 @@ export const AuthModal = () => {
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start space-x-2.5 text-xs text-emerald-300 animate-fadeIn mb-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
-            </div>
-          )}
-          {previewCode && mode === 'forgot' && forgotStep === 2 && (
-            <div className="p-3 rounded-xl bg-purple-500/15 border border-purple-500/40 text-xs text-purple-200 flex items-center justify-between animate-fadeIn mb-2">
-              <span className="flex items-center">
-                <Mail className="w-4 h-4 text-purple-400 mr-2" />
-                <span>Email Verification Code: <strong className="text-white font-mono text-sm tracking-wider">{previewCode}</strong></span>
-              </span>
-              <span className="text-[10px] bg-purple-500/30 px-2 py-0.5 rounded font-mono">15m valid</span>
             </div>
           )}
         </div>

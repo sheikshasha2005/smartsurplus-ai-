@@ -30,7 +30,6 @@ export const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [previewCode, setPreviewCode] = useState('');
 
   // Form Fields
   const [email, setEmail] = useState('');
@@ -111,7 +110,6 @@ export const LoginPage = () => {
     const res = await forgotPassword(forgotEmail);
     if (res && res.success) {
       setForgotStep(2);
-      setPreviewCode(res.previewCode || '');
       setSuccessMsg(res.message || `Verification code sent to ${forgotEmail}`);
     } else {
       setErrorMsg(res?.message || 'Failed to send reset code. Please check email address.');
@@ -263,15 +261,7 @@ export const LoginPage = () => {
                 <span>{successMsg}</span>
               </div>
             )}
-            {previewCode && mode === 'forgot' && forgotStep === 2 && (
-              <div className="p-3 rounded-xl bg-purple-500/15 border border-purple-500/40 text-xs text-purple-200 flex items-center justify-between animate-fadeIn mb-2">
-                <span className="flex items-center">
-                  <Mail className="w-4 h-4 text-purple-400 mr-2" />
-                  <span>Email Verification Code: <strong className="text-white font-mono text-sm tracking-widest">{previewCode}</strong></span>
-                </span>
-                <span className="text-[10px] bg-purple-500/30 px-2 py-0.5 rounded font-mono">15m valid</span>
-              </div>
-            )}
+
           </div>
 
           {/* MODE 1: SIGN IN */}

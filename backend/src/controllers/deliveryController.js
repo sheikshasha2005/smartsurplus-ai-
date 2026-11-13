@@ -1,4 +1,5 @@
 const store = require('../services/store');
+const { sendDeliveryOtpEmail } = require('../services/emailService');
 
 const getAllDeliveries = (req, res) => {
   const { status } = req.query;
@@ -59,12 +60,21 @@ const advanceDeliveryStatus = (req, res) => {
         };
       }
 
-      // Automatically dispatch OTP notification to customer when in transit
+      // Automatically send OTP to customer's email when in transit
+      const recipientEmail = delivery.recipient?.email;
+      const recipientName = delivery.recipient?.name || 'Recipient';
+      const driverName = delivery.transporter?.name || 'Driver';
+      const otp = delivery.verificationOtp || '4928';
+
+      if (recipientEmail) {
+        sendDeliveryOtpEmail(recipientEmail, recipientName, otp, delivery.resourceTitle, driverName);
+      }
+
       store.notifications.unshift({
         id: `notif_${Date.now()}`,
         userId: delivery.recipient?.id,
-        title: `Delivery En Route! Your OTP: ${delivery.verificationOtp || '4928'}`,
-        message: `Your food rescue delivery is in transit. Provide PIN [${delivery.verificationOtp || '4928'}] to driver ${delivery.transporter?.name || 'Rahul'} to verify handover.`,
+        title: `Delivery En Route — Verification PIN sent to your email`,
+        message: `Your food rescue delivery is in transit. A verification PIN has been sent to your email. Provide it to driver ${driverName} to verify handover.`,
         type: 'OTP_ALERT',
         read: false,
         timestamp: new Date().toISOString()
@@ -92,8 +102,8 @@ const advanceDeliveryStatus = (req, res) => {
   res.json({ success: true, message: 'Delivery step advanced', data: delivery });
 };
 
-// Send / Resend OTP to customer
-const sendDeliveryOtp = (req, res) => {
+// Send / Resend OTP to customer via email
+const sendDeliveryOtp = async (req, res) => {
   const { id } = req.params;
   const delivery = store.deliveries.find(d => d.id === id || d._id === id);
   if (!delivery) {
@@ -106,20 +116,33 @@ const sendDeliveryOtp = (req, res) => {
   }
 
   const recipientName = delivery.recipient?.name || 'Recipient Shelter';
-  const recipientPhone = delivery.recipient?.phone || '+91 91234 56789';
+  const recipientEmail = delivery.recipient?.email;
+  const driverName = delivery.transporter?.name || 'Rahul Verma';
 
-  console.log(`====================================================`);
-  console.log(`[SMS & NOTIFICATION SERVICE] Delivery OTP Sent`);
-  console.log(`  To Recipient: ${recipientName} (${recipientPhone})`);
-  console.log(`  Surplus Resource: ${delivery.resourceTitle}`);
-  console.log(`  Customer Delivery Verification OTP: ${delivery.verificationOtp}`);
-  console.log(`====================================================`);
+  if (!recipientEmail) {
+    return res.status(400).json({
+      success: false,
+      message: 'Recipient does not have an email address on file. Cannot send OTP.'
+    });
+  }
+
+  // Send OTP via real email
+  const emailResult = await sendDeliveryOtpEmail(
+    recipientEmail, recipientName, delivery.verificationOtp, delivery.resourceTitle, driverName
+  );
+
+  if (!emailResult.success) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to send OTP email to customer. Please try again.'
+    });
+  }
 
   store.notifications.unshift({
     id: `notif_${Date.now()}`,
     userId: delivery.recipient?.id,
-    title: `Delivery Verification PIN: ${delivery.verificationOtp}`,
-    message: `Driver ${delivery.transporter?.name || 'Rahul Verma'} is arriving. Provide PIN [${delivery.verificationOtp}] to verify and complete delivery.`,
+    title: `Delivery Verification PIN sent to email`,
+    message: `A verification PIN has been sent to ${recipientEmail}. Provide it to driver ${driverName} to verify and complete delivery.`,
     type: 'OTP_ALERT',
     read: false,
     timestamp: new Date().toISOString()
@@ -127,11 +150,10 @@ const sendDeliveryOtp = (req, res) => {
 
   res.json({
     success: true,
-    message: `Secure handover OTP has been sent to customer ${recipientName} (${recipientPhone})`,
-    otp: delivery.verificationOtp,
+    message: `Secure handover OTP has been sent to ${recipientName}'s email (${recipientEmail}).`,
     recipient: {
       name: recipientName,
-      phone: recipientPhone
+      email: recipientEmail
     }
   });
 };

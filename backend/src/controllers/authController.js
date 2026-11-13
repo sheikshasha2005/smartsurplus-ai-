@@ -4,6 +4,7 @@ const store = require('../services/store');
 const { generateToken } = require('../middleware/auth');
 const User = require('../models/User');
 const SignInLog = require('../models/SignInLog');
+const { sendPasswordResetEmail } = require('../services/emailService');
 
 // Helper to sanitize user object (strip password)
 const sanitizeUser = (user) => {
@@ -485,19 +486,25 @@ const forgotPassword = async (req, res) => {
       userName: user.name
     };
 
-    console.log(`====================================================`);
-    console.log(`[EMAIL SERVICE] Password Reset Code Dispatched`);
-    console.log(`  To: ${normalizedEmail} (${user.name})`);
-    console.log(`  Verification Code: ${resetCode}`);
-    console.log(`  Expires in: 15 minutes`);
-    console.log(`====================================================`);
+    console.log(`[EMAIL SERVICE] Sending password reset code to ${normalizedEmail}...`);
 
-    // Add in-app notification so user can see it in live activity feed
+    // Send the code via real email (Gmail SMTP)
+    const emailResult = await sendPasswordResetEmail(normalizedEmail, user.name, resetCode);
+
+    if (!emailResult.success) {
+      console.error(`[EMAIL ERROR] Could not send email: ${emailResult.error}`);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send verification email. Please check your email address or try again later.'
+      });
+    }
+
+    // Add in-app notification (without showing the code)
     store.notifications.unshift({
       id: `notif_${Date.now()}`,
       userId: user.id || user._id,
-      title: `Password Reset Code: ${resetCode}`,
-      message: `Your single-use password reset verification code is ${resetCode}. It expires in 15 minutes.`,
+      title: `Password Reset Code Sent`,
+      message: `A password reset verification code has been sent to your email (${normalizedEmail}). It expires in 15 minutes.`,
       type: 'SECURITY_ALERT',
       read: false,
       timestamp: new Date().toISOString()
@@ -505,8 +512,7 @@ const forgotPassword = async (req, res) => {
 
     return res.json({
       success: true,
-      message: `A 6-digit password reset verification code has been dispatched to ${normalizedEmail}.`,
-      previewCode: resetCode, // Provided for instant demo preview/testing
+      message: `A 6-digit password reset verification code has been sent to ${normalizedEmail}. Please check your inbox.`,
       expiresInMinutes: 15
     });
   } catch (error) {

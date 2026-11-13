@@ -21,7 +21,6 @@ export const StatusStepper = ({ delivery, onUpdate }) => {
   const [otpError, setOtpError] = useState('');
   const [otpSuccess, setOtpSuccess] = useState('');
   const [sendingOtp, setSendingOtp] = useState(false);
-  const [dispatchedOtp, setDispatchedOtp] = useState('');
 
   if (!delivery) return null;
 
@@ -63,8 +62,7 @@ export const StatusStepper = ({ delivery, onUpdate }) => {
     try {
       const res = await api.sendDeliveryOtp(delivery.id);
       if (res && res.success) {
-        setDispatchedOtp(res.otp);
-        setOtpSuccess(res.message || 'OTP sent to customer successfully!');
+        setOtpSuccess(res.message || 'OTP sent to customer\'s email successfully!');
       } else {
         setOtpError(res?.message || 'Failed to send OTP to customer.');
       }
@@ -237,15 +235,6 @@ export const StatusStepper = ({ delivery, onUpdate }) => {
             </div>
           )}
 
-          {/* Recipient Simulation Banner (Showing OTP for demo/testing convenience) */}
-          <div className="p-3 rounded-xl bg-[#0B1320] border border-amber-500/30 flex items-center justify-between text-xs text-slate-300 mb-4">
-            <span className="flex items-center">
-              <KeyRound className="w-4 h-4 text-amber-400 mr-2" />
-              <span>Customer Verification PIN sent: <strong className="text-white font-mono text-sm tracking-widest ml-1">{delivery.verificationOtp || dispatchedOtp || '4928'}</strong></span>
-            </span>
-            <span className="text-[10px] text-emerald-400 font-mono">SMS Dispatched</span>
-          </div>
-
           {/* OTP Verification Form */}
           <form onSubmit={handleVerifyOtp} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative flex-1">
@@ -254,7 +243,7 @@ export const StatusStepper = ({ delivery, onUpdate }) => {
                 type="text"
                 required
                 maxLength="6"
-                placeholder="Enter Customer OTP (e.g. 4928)"
+                placeholder="Enter Customer OTP from their email"
                 value={otpValue}
                 onChange={(e) => setOtpValue(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-[#0B1320] border border-amber-500/40 rounded-xl font-mono text-sm tracking-wider text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
