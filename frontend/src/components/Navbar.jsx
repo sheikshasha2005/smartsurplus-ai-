@@ -6,14 +6,12 @@ import {
   Truck, 
   BarChart3, 
   PlusCircle, 
-  ShieldCheck,
   CheckCircle2,
   Clock,
   LogIn,
   UserPlus,
   LogOut,
   KeyRound,
-  ShieldAlert,
   User
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -132,23 +130,7 @@ export const Navbar = ({ activeTab, setActiveTab, onOpenDonateModal }) => {
               <span>Impact</span>
             </button>
             
-            {/* Admin Sign-ins Tab */}
-            <button
-              onClick={() => setActiveTab('admin-signins')}
-              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === 'admin-signins' 
-                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-sm' 
-                  : 'text-slate-300 hover:text-purple-300 hover:bg-slate-800/50'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
-              <span>Sign-in Logs</span>
-              {isAdmin && (
-                <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold bg-purple-500/30 text-purple-300 border border-purple-500/40 ml-1">
-                  Admin
-                </span>
-              )}
-            </button>
+
           </div>
 
           {/* Right Action Controls */}
@@ -274,30 +256,6 @@ export const Navbar = ({ activeTab, setActiveTab, onOpenDonateModal }) => {
                       <span>Create New Account</span>
                     </button>
 
-                    {isAdmin ? (
-                      <button
-                        onClick={() => {
-                          setActiveTab('admin-signins');
-                          setShowRoleMenu(false);
-                        }}
-                        className="w-full text-left px-3 py-2 text-xs font-semibold text-purple-300 hover:bg-purple-500/10 rounded-xl flex items-center space-x-2 transition-colors border border-purple-500/20"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-purple-400" />
-                        <span>View Sign-in Audit Stream</span>
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          switchDemoRole('usr_admin_1');
-                          setActiveTab('admin-signins');
-                          setShowRoleMenu(false);
-                        }}
-                        className="w-full text-left px-3 py-2 text-xs font-semibold text-purple-300 hover:bg-purple-500/10 rounded-xl flex items-center space-x-2 transition-colors"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-purple-400" />
-                        <span>Switch to Admin & View Sign-ins</span>
-                      </button>
-                    )}
                   </div>
 
                   {/* Quick Role Switcher for Testing */}
