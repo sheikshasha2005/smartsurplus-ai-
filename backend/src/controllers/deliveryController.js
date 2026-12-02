@@ -171,13 +171,20 @@ const verifyDeliveryOtp = (req, res) => {
     return res.status(400).json({ success: false, message: 'Please enter the delivery OTP code.' });
   }
 
-  const cleanOtp = otp.trim();
-
-  // Validate OTP against stored code (or demo fallback 1234)
-  if (cleanOtp !== delivery.verificationOtp && cleanOtp !== '1234') {
+  if (delivery.currentStatus === 'DELIVERED') {
     return res.status(400).json({
       success: false,
-      message: `Invalid OTP code. Delivery cannot be completed without the customer's correct OTP.`
+      message: 'This delivery has already been verified and marked as DELIVERED.'
+    });
+  }
+
+  const cleanOtp = otp.trim();
+
+  // Strictly validate OTP against the delivery's generated verificationOtp
+  if (!delivery.verificationOtp || cleanOtp !== delivery.verificationOtp) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid OTP code. Delivery cannot be completed without the customer\'s correct OTP.'
     });
   }
 

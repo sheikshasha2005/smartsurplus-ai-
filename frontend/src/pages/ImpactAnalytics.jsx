@@ -35,32 +35,17 @@ export const ImpactAnalytics = () => {
     }
   };
 
-  const totalDivertedKg = data?.totalDivertedKg || 4280;
-  const totalMeals = data?.totalMealsProvided || 10700;
-  const co2AvoidedKg = data?.co2AvoidedKg || 10700;
+  const totalDivertedKg = data?.totalDivertedKg ?? 0;
+  const totalMeals = data?.totalMealsProvided ?? 0;
+  const co2AvoidedKg = data?.co2AvoidedKg ?? 0;
 
   // Environmental Equivalencies
   const carKmSaved = Math.round(co2AvoidedKg * 4.1); // ~4.1 km per kg CO2e
   const treesEquivalent = Math.round(co2AvoidedKg / 21); // 1 tree absorbs ~21kg CO2/yr
-  const landfillVolM3 = Math.round(totalDivertedKg * 0.0025);
 
-  const categories = data?.categoryBreakdown || [
-    { name: 'Cooked Meals', value: 1650, color: 'bg-emerald-500', percentage: 38 },
-    { name: 'Fresh Produce', value: 1220, color: 'bg-teal-400', percentage: 28 },
-    { name: 'Bakery & Dairy', value: 840, color: 'bg-amber-400', percentage: 19 },
-    { name: 'Dry Rations', value: 650, color: 'bg-purple-400', percentage: 15 }
-  ];
-
-  const monthlyTrends = data?.monthlyTrends || [
-    { month: 'May', kgDiverted: 580 },
-    { month: 'Jun', kgDiverted: 720 },
-    { month: 'Jul', kgDiverted: 890 },
-    { month: 'Aug', kgDiverted: 1100 },
-    { month: 'Sep', kgDiverted: 1350 },
-    { month: 'Oct', kgDiverted: 1600 }
-  ];
-
-  const maxMonthVal = Math.max(...monthlyTrends.map(m => m.kgDiverted));
+  const categories = data?.categoryBreakdown || [];
+  const monthlyTrends = data?.monthlyTrends || [];
+  const maxMonthVal = monthlyTrends.length ? Math.max(...monthlyTrends.map(m => m.kgDiverted), 1) : 1;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -141,7 +126,7 @@ export const ImpactAnalytics = () => {
               <p className="text-xs text-slate-400">Consistent growth in rescued food volume across community networks</p>
             </div>
             <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              +142% vs Q1
+              Live Aggregated Data
             </span>
           </div>
 

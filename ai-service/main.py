@@ -62,15 +62,17 @@ def root():
         "service": "SmartSurplus AI Recommendation Service",
         "status": "online",
         "version": "1.0.0",
-        "has_tensorflow": engine.has_tf
+        "model_type": engine.model_type,
+        "validation_metrics": engine.model_metrics,
     }
 
 @app.get("/health")
 def health():
     return {
         "status": "healthy",
+        "model_type": engine.model_type,
         "engine_weights": engine.weights,
-        "tensorflow_enabled": engine.has_tf
+        "validation_metrics": engine.model_metrics,
     }
 
 @app.post("/api/match/recommend")
@@ -83,6 +85,8 @@ def recommend_matches(payload: MatchRequest):
         return {
             "success": True,
             "resource_id": resource_dict.get("id"),
+            "model_type": engine.model_type,
+            "inference_ms": getattr(engine, "last_inference_ms", None),
             "total_candidates_evaluated": len(candidates_list),
             "top_match": ranked_matches[0] if ranked_matches else None,
             "recommendations": ranked_matches

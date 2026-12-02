@@ -8,16 +8,18 @@ const authenticateToken = (req, res, next) => {
   const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
-    // For ease of demo / presentation, attach default user if no token provided
-    req.user = store.users[0];
-    return next();
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required: missing Bearer token'
+    });
   }
 
   jwt.verify(token, JWT_SECRET, (err, decoded) => {
     if (err) {
-      // Fallback to demo user rather than blocking
-      req.user = store.users[0];
-      return next();
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired authentication token'
+      });
     }
     const user = store.users.find(u => u.id === decoded.id || u.email === decoded.email) || decoded;
     req.user = user;

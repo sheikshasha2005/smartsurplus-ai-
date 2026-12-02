@@ -95,7 +95,9 @@ export const AIExplainerModal = ({ resource, onClose, onClaimSuccess }) => {
             <div className="text-right">
               <span className="text-[10px] text-slate-400 block uppercase font-bold">Engine Source</span>
               <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                {matchData?.source || 'Python ML / FastAPI Model'}
+                {matchData?.source
+                  ? `${matchData.source}${matchData.latencyMs != null ? ` • ${matchData.latencyMs}ms` : ''}`
+                  : 'Evaluating...'}
               </span>
             </div>
           </div>

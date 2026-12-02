@@ -52,19 +52,21 @@ const matchWithAI = async (resource, candidates = null) => {
     }))
   };
 
+  const startMs = Date.now();
   try {
     const response = await axios.post(`${aiServiceUrl}/api/match/recommend`, payload, {
       timeout: 4000
     });
     if (response.data && response.data.success) {
       return {
-        source: 'Python FastAPI (TensorFlow & Scikit-Learn Model)',
+        source: `Python FastAPI (${response.data.model_type || 'Scikit-Learn GradientBoostingRegressor'})`,
+        latencyMs: response.data.inference_ms ?? (Date.now() - startMs),
         recommendations: response.data.recommendations,
         top_match: response.data.top_match
       };
     }
   } catch (err) {
-    console.warn(`[AI Service Call] FastAPI unreachable at ${aiServiceUrl} (${err.message}). Using resilient embedded AI matching logic.`);
+    console.warn(`[AI Service Call] FastAPI unreachable at ${aiServiceUrl} (${err.message}). Using local Node heuristic fallback.`);
   }
 
   // Resilient Node Heuristic / ML-derived fallback matcher
@@ -131,7 +133,8 @@ const matchWithAI = async (resource, candidates = null) => {
   scored.sort((a, b) => b.match_score - a.match_score);
 
   return {
-    source: 'Embedded Intelligent Engine (Local Model)',
+    source: 'Node.js Heuristic Fallback (FastAPI Offline)',
+    latencyMs: Date.now() - startMs,
     recommendations: scored,
     top_match: scored[0] || null
   };

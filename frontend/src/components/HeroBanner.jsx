@@ -67,10 +67,10 @@ export const HeroBanner = ({ impactData, onOpenDonate, onExploreMatches }) => {
               </div>
             </div>
             <p className="text-2xl font-bold text-white tracking-tight">
-              {(impactData?.totalDivertedKg || 4280).toLocaleString()} <span className="text-sm font-normal text-slate-400">kg</span>
+              {(impactData?.totalDivertedKg ?? 0).toLocaleString()} <span className="text-sm font-normal text-slate-400">kg</span>
             </p>
             <p className="text-[11px] text-emerald-400 mt-1 font-medium flex items-center">
-              <span>↑ 18% diverted this week</span>
+              <span>Live tracked surplus volume</span>
             </p>
           </div>
 
@@ -82,10 +82,10 @@ export const HeroBanner = ({ impactData, onOpenDonate, onExploreMatches }) => {
               </div>
             </div>
             <p className="text-2xl font-bold text-white tracking-tight">
-              {(impactData?.totalMealsProvided || 10700).toLocaleString()}
+              {(impactData?.totalMealsProvided ?? 0).toLocaleString()}
             </p>
             <p className="text-[11px] text-cyan-400 mt-1 font-medium">
-              <span>Distributed to hungry families</span>
+              <span>Estimated portions (~2.5/kg)</span>
             </p>
           </div>
 
@@ -97,7 +97,7 @@ export const HeroBanner = ({ impactData, onOpenDonate, onExploreMatches }) => {
               </div>
             </div>
             <p className="text-2xl font-bold text-white tracking-tight">
-              {((impactData?.co2AvoidedKg || 10700) / 1000).toFixed(1)} <span className="text-sm font-normal text-slate-400">tons</span>
+              {((impactData?.co2AvoidedKg ?? 0) / 1000).toFixed(2)} <span className="text-sm font-normal text-slate-400">tons</span>
             </p>
             <p className="text-[11px] text-teal-400 mt-1 font-medium">
               <span>Methane emissions saved</span>
@@ -112,10 +112,10 @@ export const HeroBanner = ({ impactData, onOpenDonate, onExploreMatches }) => {
               </div>
             </div>
             <p className="text-2xl font-bold text-white tracking-tight">
-              {(impactData?.activeNGOsCount || 42)} <span className="text-sm font-normal text-slate-400">Shelters</span>
+              {impactData?.activeNGOsCount ?? 0} <span className="text-sm font-normal text-slate-400">Shelters</span>
             </p>
             <p className="text-[11px] text-purple-400 mt-1 font-medium">
-              <span>& 54 commercial donors</span>
+              <span>&amp; {impactData?.activeDonorsCount ?? 0} commercial donors</span>
             </p>
           </div>
 

@@ -279,6 +279,7 @@ let deliveries = [
     donor: {
       id: "usr_donor_1",
       name: "The Grand Bistro & Banquet",
+      email: "bistro@example.com",
       address: "MG Road, Bengaluru",
       lat: 12.9716,
       lng: 77.5946,
@@ -287,6 +288,7 @@ let deliveries = [
     recipient: {
       id: "usr_ngo_1",
       name: "City Hope Children's Shelter",
+      email: "cityhope@ngo.org",
       address: "Shivajinagar Community Road, Bengaluru",
       lat: 12.9850,
       lng: 77.6050,

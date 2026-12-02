@@ -29,7 +29,7 @@ const getSurplusById = (req, res) => {
 };
 
 const createSurplus = async (req, res) => {
-  const user = req.user || store.users[0];
+  const user = req.user;
   const {
     title,
     category,
@@ -54,6 +54,7 @@ const createSurplus = async (req, res) => {
     approxWeightKg: Number(approxWeightKg) || (Number(quantity) * 0.5),
     donorId: user.id || user._id,
     donorName: user.name || 'Anonymous Donor',
+    donorEmail: user.email || '',
     donorPhone: user.phone || '+91 98765 00000',
     donorLocation: donorLocation || user.location || {
       address: 'Central Bangalore',
@@ -141,6 +142,7 @@ const claimSurplus = (req, res) => {
     donor: {
       id: item.donorId,
       name: item.donorName,
+      email: item.donorEmail || '',
       address: item.donorLocation?.address || 'MG Road, Bengaluru',
       lat: item.donorLocation?.lat || 12.9716,
       lng: item.donorLocation?.lng || 77.5946,
@@ -149,6 +151,7 @@ const claimSurplus = (req, res) => {
     recipient: {
       id: user.id,
       name: user.name,
+      email: user.email,
       address: user.location?.address || 'Shelter Facility',
       lat: user.location?.lat || 12.9850,
       lng: user.location?.lng || 77.6050,

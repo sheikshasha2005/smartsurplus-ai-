@@ -667,17 +667,17 @@ export const LoginPage = () => {
         <div className="mt-6 flex items-center justify-center space-x-4 text-xs text-slate-400">
           <span className="flex items-center">
             <ShieldCheck className="w-4 h-4 text-emerald-400 mr-1.5" />
-            256-Bit Bcrypt Encryption
+            Bcrypt Password Hashing
           </span>
           <span>•</span>
           <span className="flex items-center">
             <KeyRound className="w-4 h-4 text-purple-400 mr-1.5" />
-            Admin Security Audit
+            JWT Role-Based Access
           </span>
           <span>•</span>
           <span className="flex items-center">
             <CheckCircle2 className="w-4 h-4 text-cyan-400 mr-1.5" />
-            OTP Verified Deliveries
+            Email OTP Verification
           </span>
         </div>
 

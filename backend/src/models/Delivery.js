@@ -8,6 +8,7 @@ const DeliverySchema = new mongoose.Schema({
   donor: {
     id: String,
     name: String,
+    email: String,
     address: String,
     lat: Number,
     lng: Number,
@@ -16,6 +17,7 @@ const DeliverySchema = new mongoose.Schema({
   recipient: {
     id: String,
     name: String,
+    email: String,
     address: String,
     lat: Number,
     lng: Number,

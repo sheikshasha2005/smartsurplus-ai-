@@ -82,22 +82,24 @@ export const AIMatchmaker = ({ onNavigateToDeliveries }) => {
         <div>
           <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold mb-2">
             <Cpu className="w-3.5 h-3.5" />
-            <span>FastAPI Microservice + ML Multi-Objective Engine</span>
+            <span>FastAPI + Scikit-Learn Recommendation Engine</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-heading">
             AI Recipient Recommendation Workbench
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-            Real-time inference algorithm prioritizing shelf-life decay, Haversine travel time, cold-chain compatibility, and shelter demand capacity.
+            Real-time scoring using Haversine travel distance, shelf-life decay, cold-chain compatibility, and shelter demand capacity.
           </p>
         </div>
 
         {/* Engine status pill */}
         <div className="bg-[#0B1320] border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300">
-          <span className="text-[10px] uppercase font-bold text-slate-400 block">Model Status</span>
+          <span className="text-[10px] uppercase font-bold text-slate-400 block">Inference Engine</span>
           <span className="text-emerald-400 font-bold flex items-center mt-0.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span>
-            Online (Latency: ~8ms)
+            <span className="w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span>
+            {matchResult?.source
+              ? `${matchResult.source}${matchResult.latencyMs != null ? ` (${matchResult.latencyMs}ms)` : ''}`
+              : 'Ready'}
           </span>
         </div>
       </div>

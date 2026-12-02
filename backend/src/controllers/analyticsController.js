@@ -1,67 +1,97 @@
 const store = require('../services/store');
 
+const CATEGORY_COLORS = {
+  'Cooked Meals': '#10B981',
+  'Fresh Produce': '#06B6D4',
+  'Bakery & Dairy': '#F59E0B',
+  'Dry Rations': '#8B5CF6',
+  'Packaged Goods': '#EC4899',
+  'Non-Food Essentials': '#64748B'
+};
+
 const getImpactOverview = (req, res) => {
-  // Aggregate real stats from stored resources and base historical impact
-  const totalResources = store.surplusResources.length;
-  const totalDeliveries = store.deliveries.length;
+  // Compute metrics strictly from live surplus resources & user records
+  const totalDivertedKg = store.surplusResources.reduce(
+    (acc, curr) => acc + (Number(curr.approxWeightKg) || 0),
+    0
+  );
 
-  const currentDivertedKg = store.surplusResources.reduce((acc, curr) => acc + (curr.approxWeightKg || 0), 0);
-  const baseHistoricalKg = 4250;
-  const totalDivertedKg = baseHistoricalKg + currentDivertedKg;
-
-  // 1 kg food rescued ~ 2.5 meals provided
+  // Conversion factors: ~2.5 portions/kg, ~2.5 kg CO2e saved per kg diverted (FAO estimate)
   const totalMealsProvided = Math.round(totalDivertedKg * 2.5);
-
-  // 1 kg food waste diverted ~ 2.5 kg CO2e GHG emissions saved
   const co2AvoidedKg = Math.round(totalDivertedKg * 2.5);
 
-  const activeNGOsCount = store.users.filter(u => u.role === 'ngo').length + 38; // base active network
-  const activeDonorsCount = store.users.filter(u => u.role === 'donor').length + 54;
+  const donors = store.users.filter(u => u.role === 'donor');
+  const ngos = store.users.filter(u => u.role === 'ngo');
 
-  // Category breakdown calculation
-  const categoryCounts = {};
+  // Dynamic category breakdown with true percentages
+  const categoryTotals = {};
   store.surplusResources.forEach(r => {
-    categoryCounts[r.category] = (categoryCounts[r.category] || 0) + (r.approxWeightKg || 20);
+    const kg = Number(r.approxWeightKg) || 0;
+    categoryTotals[r.category] = (categoryTotals[r.category] || 0) + kg;
   });
 
-  const categoryBreakdown = [
-    { name: 'Cooked Meals', value: categoryCounts['Cooked Meals'] || 1650, color: '#10B981', percentage: 38 },
-    { name: 'Fresh Produce', value: categoryCounts['Fresh Produce'] || 1220, color: '#06B6D4', percentage: 28 },
-    { name: 'Bakery & Dairy', value: categoryCounts['Bakery & Dairy'] || 840, color: '#F59E0B', percentage: 19 },
-    { name: 'Dry Rations', value: categoryCounts['Dry Rations'] || 650, color: '#8B5CF6', percentage: 15 }
-  ];
+  const sumKg = Object.values(categoryTotals).reduce((a, b) => a + b, 0) || 1;
+  const categoryBreakdown = Object.entries(categoryTotals)
+    .map(([name, value]) => ({
+      name,
+      value: Math.round(value),
+      color: CATEGORY_COLORS[name] || '#10B981',
+      percentage: Math.round((value / sumKg) * 100)
+    }))
+    .sort((a, b) => b.value - a.value);
 
-  // Monthly trends for chart
-  const monthlyTrends = [
-    { month: 'May', kgDiverted: 580, mealsServed: 1450, co2Saved: 1450 },
-    { month: 'Jun', kgDiverted: 720, mealsServed: 1800, co2Saved: 1800 },
-    { month: 'Jul', kgDiverted: 890, mealsServed: 2225, co2Saved: 2225 },
-    { month: 'Aug', kgDiverted: 1100, mealsServed: 2750, co2Saved: 2750 },
-    { month: 'Sep', kgDiverted: 1350, mealsServed: 3375, co2Saved: 3375 },
-    { month: 'Oct', kgDiverted: Math.round(totalDivertedKg / 3), mealsServed: Math.round(totalMealsProvided / 3), co2Saved: Math.round(co2AvoidedKg / 3) }
-  ];
+  // Group resources by creation month for trend chart (plus live total in current month)
+  const monthBuckets = {};
+  store.surplusResources.forEach(r => {
+    const d = new Date(r.createdAt || Date.now());
+    const label = d.toLocaleString('en-US', { month: 'short' });
+    monthBuckets[label] = (monthBuckets[label] || 0) + (Number(r.approxWeightKg) || 0);
+  });
+  const monthlyTrends = Object.entries(monthBuckets).map(([month, kg]) => ({
+    month,
+    kgDiverted: Math.round(kg),
+    mealsServed: Math.round(kg * 2.5),
+    co2Saved: Math.round(kg * 2.5)
+  }));
 
-  // Leaderboard
-  const topDonors = [
-    { name: 'FreshMart Hypermarket', donations: 46, kgDiverted: 2840, badge: 'Eco Champion' },
-    { name: 'The Grand Bistro & Banquet', donations: 30, kgDiverted: 1445, badge: 'Zero Waste Star' },
-    { name: 'Green Valley Hostel', donations: 18, kgDiverted: 920, badge: 'Community Hero' }
-  ];
+  // Compute Top Donors dynamically from live surplusResources + donor user records
+  const donorLiveKg = {};
+  const donorLiveCount = {};
+  store.surplusResources.forEach(r => {
+    donorLiveKg[r.donorId] = (donorLiveKg[r.donorId] || 0) + (Number(r.approxWeightKg) || 0);
+    donorLiveCount[r.donorId] = (donorLiveCount[r.donorId] || 0) + 1;
+  });
 
-  const topRecipients = [
-    { name: "Community Harvest Food Kitchen", beneficiaries: 150, mealsDistributed: 6200, rating: 4.9 },
-    { name: "City Hope Children's Shelter", beneficiaries: 80, mealsDistributed: 3450, rating: 4.9 },
-    { name: "Grace Elder Haven", beneficiaries: 50, mealsDistributed: 1820, rating: 4.7 }
-  ];
+  const topDonors = donors
+    .map(d => {
+      const kg = donorLiveKg[d.id] || 0;
+      const count = donorLiveCount[d.id] || 0;
+      return {
+        name: d.name,
+        donations: count,
+        kgDiverted: Math.round(kg),
+        badge: kg >= 100 ? 'Top Contributor' : 'Verified Donor'
+      };
+    })
+    .sort((a, b) => b.kgDiverted - a.kgDiverted);
+
+  const topRecipients = ngos
+    .map(n => ({
+      name: n.name,
+      beneficiaries: n.dailyDemandCapacity || 0,
+      mealsDistributed: n.mealsReceived || 0,
+      rating: n.reliabilityRating || 4.5
+    }))
+    .sort((a, b) => b.mealsDistributed - a.mealsDistributed);
 
   res.json({
     success: true,
     data: {
-      totalDivertedKg,
+      totalDivertedKg: Math.round(totalDivertedKg),
       totalMealsProvided,
       co2AvoidedKg,
-      activeNGOsCount,
-      activeDonorsCount,
+      activeNGOsCount: ngos.length,
+      activeDonorsCount: donors.length,
       activePickupsCount: store.deliveries.filter(d => d.currentStatus !== 'DELIVERED').length,
       categoryBreakdown,
       monthlyTrends,

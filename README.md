@@ -6,8 +6,8 @@ SmartSurplus AI is a full-stack, AI-driven platform built to combat food and res
 
 ## 🌟 Key Features
 
-1. **Multi-Factor AI Recommendation Engine (FastAPI + Python ML)**
-   - Computes multi-objective recommendation scores across candidate shelters using Haversine distance decay, shelf-life spoilage urgency, shelter capacity utilization, storage compatibility (cold chain / thermal), and historical reliability ratings.
+1. **Multi-Factor AI Recommendation Engine (FastAPI + Scikit-Learn)**
+   - Trains a `GradientBoostingRegressor` (`scikit-learn`) on domain-calibrated matching features: Haversine distance decay, shelf-life spoilage urgency, shelter capacity utilization, cold-chain compatibility, spoilage-risk interaction, and historical reliability ratings.
    - Explainable AI (XAI) breakdown with human-readable rationale for every match.
 
 2. **Donor Surplus Submission Flow**
@@ -60,7 +60,7 @@ graph TD
 
 - **Frontend**: React.js (Vite) + Tailwind CSS + Lucide React Icons
 - **Backend**: Node.js + Express.js + Mongoose + JWT
-- **AI Microservice**: Python 3.11 + FastAPI + Uvicorn + Scikit-Learn / TensorFlow + NumPy
+- **AI Microservice**: Python 3.11 + FastAPI + Uvicorn + Scikit-Learn (`GradientBoostingRegressor`) + NumPy
 - **Database**: MongoDB (with seamless in-memory fallback for immediate testing)
 - **Authentication**: JWT with Role-Based Access Control (RBAC)
 - **Deployment Ready**: Vercel (Frontend) + Render (Backend & AI Microservice)
@@ -158,16 +158,14 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## 🧠 AI Recommendation Algorithm Details
 
-The matching score $S_{total}$ for each candidate recipient is computed as a weighted multi-criteria objective:
+Candidate recipient suitability is scored using 6 engineered features fed into a `scikit-learn` **`GradientBoostingRegressor`** trained on 800 domain-calibrated scenarios (80/20 train/validation split, exposed via `/health`):
 
-$$S_{total} = w_1 S_{dist} + w_2 S_{cat} + w_3 S_{cap} + w_4 S_{urg} + w_5 S_{rel}$$
-
-Where:
-- **$S_{dist}$ (Proximity Factor)**: Computed via Haversine great-circle formula between coordinates $(\text{lat}_1, \text{lon}_1)$ and $(\text{lat}_2, \text{lon}_2)$. Clamped and decayed with penalty if $T_{\text{transit}} > T_{\text{shelf-life}}$.
-- **$S_{cat}$ (Category & Storage Alignment)**: Checks category compatibility. Awards a bonus multiplier if temperature-controlled cooked meals/dairy match an NGO with verified cold storage.
-- **$S_{cap}$ (Demand Balance)**: Balances surplus portions against the shelter's daily beneficiary demand ratio $Q_{\text{surplus}} / C_{\text{daily}}$ to prevent over-allocation and spoilage.
-- **$S_{urg}$ (Shelf-Life Decay)**: Exponential priority decay function accelerating urgency for food with $\le 4$ hours remaining.
-- **$S_{rel}$ (Reliability Index)**: Historical on-time pickup and zero-waste verification rating.
+1. **Proximity Factor ($S_{\text{dist}}$)**: Great-circle distance via the Haversine formula between $(\text{lat}_1, \text{lon}_1)$ and $(\text{lat}_2, \text{lon}_2)$, decaying from `100` to `0` at `30 km`.
+2. **Spoilage Risk Flag**: Binary interaction feature triggered when `expiry_hours < 3` and `distance_km > 10`, penalizing long-haul matches for highly perishable items.
+3. **Category & Cold-Chain Alignment ($S_{\text{cat}}$)**: Checks accepted categories and rewards cold storage availability (`100` vs `65`) for `Cooked Meals` and `Bakery & Dairy`.
+4. **Demand Balance ($S_{\text{cap}}$)**: Evaluates $Q_{\text{surplus}} / C_{\text{daily}}$ (optimal between `0.3` and `1.0`) to avoid under-utilization or shelter overload.
+5. **Shelf-Life Decay ($S_{\text{urg}}$)**: Non-linear decay curve $\frac{100}{1 + 0.08 \cdot h^{1.15}}$ scaled by category perishability weight.
+6. **Reliability Index ($S_{\text{rel}}$)**: Historical fulfillment rating normalized to a `0–100` scale.
 
 ---
 

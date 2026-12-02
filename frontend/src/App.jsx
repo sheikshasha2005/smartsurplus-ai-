@@ -4,12 +4,11 @@ import { Dashboard } from './pages/Dashboard';
 import { AIMatchmaker } from './pages/AIMatchmaker';
 import { DeliveryTracker } from './pages/DeliveryTracker';
 import { ImpactAnalytics } from './pages/ImpactAnalytics';
-import { AdminSignIns } from './pages/AdminSignIns';
 import { LoginPage } from './pages/LoginPage';
 import { DonateSurplusModal } from './components/DonateSurplusModal';
 import { AuthModal } from './components/AuthModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { Sparkles, ShieldCheck, Lock } from 'lucide-react';
+import { Sparkles, ShieldCheck } from 'lucide-react';
 
 function MainApp() {
   const { user } = useAuth();
@@ -55,10 +54,6 @@ function MainApp() {
         {activeTab === 'analytics' && (
           <ImpactAnalytics />
         )}
-
-        {activeTab === 'admin-signins' && (
-          <AdminSignIns />
-        )}
       </main>
 
       {/* Donation Modal */}
@@ -88,17 +83,12 @@ function MainApp() {
           <div className="flex flex-wrap items-center justify-center gap-2 text-[10px]">
             <span className="px-2.5 py-1 rounded-md bg-[#131F33] border border-[#1E2F4D] text-slate-300 font-mono">React + Tailwind</span>
             <span className="px-2.5 py-1 rounded-md bg-[#131F33] border border-[#1E2F4D] text-slate-300 font-mono">Node.js + Express</span>
+            <span className="px-2.5 py-1 rounded-md bg-[#131F33] border border-[#1E2F4D] text-slate-300 font-mono">FastAPI + Scikit-Learn</span>
             <span className="px-2.5 py-1 rounded-md bg-[#131F33] border border-[#1E2F4D] text-slate-300 font-mono">Bcrypt + JWT Auth</span>
-            <span className="px-2.5 py-1 rounded-md bg-[#131F33] border border-purple-500/30 text-purple-300 font-mono">Admin Sign-in Audit</span>
             <span className="px-2.5 py-1 rounded-md bg-[#131F33] border border-amber-500/30 text-amber-300 font-mono">OTP Verified Delivery</span>
           </div>
 
           <div className="flex items-center space-x-2 text-[11px]">
-            <span className="text-purple-400 font-medium flex items-center cursor-pointer hover:underline" onClick={() => setActiveTab('admin-signins')}>
-              <Lock className="w-3.5 h-3.5 mr-1" />
-              Admin Access Audit
-            </span>
-            <span>•</span>
             <span className="text-emerald-400 font-semibold flex items-center">
               <ShieldCheck className="w-3.5 h-3.5 mr-1" />
               Verified NGOs
