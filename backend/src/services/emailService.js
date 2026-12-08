@@ -1,29 +1,50 @@
 const nodemailer = require('nodemailer');
 
-// Gmail SMTP transporter
-// Configure via environment variables:
-//   EMAIL_USER=yourname@gmail.com
-//   EMAIL_PASS=your_app_password  (generate at https://myaccount.google.com/apppasswords)
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
-});
-
 const FROM_NAME = 'SmartSurplus AI';
-const FROM_EMAIL = process.env.EMAIL_USER || 'noreply@smartsurplus.ai';
+
+/**
+ * Create transporter lazily from current environment variables.
+ */
+const getTransporter = () => {
+  const user = process.env.EMAIL_USER?.trim();
+  const pass = process.env.EMAIL_PASS?.trim();
+  if (!user || !pass) {
+    return null;
+  }
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user, pass }
+  });
+};
+
+const dispatchMail = async ({ to, subject, html, contextLabel }) => {
+  const transporter = getTransporter();
+  if (!transporter) {
+    const msg = 'Email service not configured: set EMAIL_USER and EMAIL_PASS (Gmail App Password) in backend/.env and restart backend.';
+    console.error(`[EMAIL ERROR] ${msg}`);
+    return { success: false, error: msg };
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: `"${FROM_NAME}" <${process.env.EMAIL_USER.trim()}>`,
+      to,
+      subject,
+      html
+    });
+    console.log(`[EMAIL] ${contextLabel} sent to ${to} — MessageId: ${info.messageId}`);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error(`[EMAIL ERROR] Failed to send ${contextLabel} to ${to}:`, error.message);
+    return { success: false, error: error.message };
+  }
+};
 
 /**
  * Send a password reset verification code via email.
  */
 const sendPasswordResetEmail = async (toEmail, userName, resetCode) => {
-  const mailOptions = {
-    from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
-    to: toEmail,
-    subject: `🔐 SmartSurplus AI — Password Reset Code: ${resetCode}`,
-    html: `
+  const html = `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #0F172A; border-radius: 16px; overflow: hidden; border: 1px solid #1E2F4D;">
         <div style="height: 6px; background: linear-gradient(90deg, #10b981, #06b6d4, #8b5cf6);"></div>
         <div style="padding: 32px 28px;">
@@ -46,28 +67,21 @@ const sendPasswordResetEmail = async (toEmail, userName, resetCode) => {
           </p>
         </div>
       </div>
-    `
-  };
+    `;
 
-  try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[EMAIL] Password reset code sent to ${toEmail} — MessageId: ${info.messageId}`);
-    return { success: true, messageId: info.messageId };
-  } catch (error) {
-    console.error(`[EMAIL ERROR] Failed to send password reset email to ${toEmail}:`, error.message);
-    return { success: false, error: error.message };
-  }
+  return dispatchMail({
+    to: toEmail,
+    subject: `SmartSurplus AI — Password Reset Code: ${resetCode}`,
+    html,
+    contextLabel: 'Password reset code'
+  });
 };
 
 /**
  * Send a delivery handover OTP to the recipient via email.
  */
 const sendDeliveryOtpEmail = async (toEmail, recipientName, otp, resourceTitle, driverName) => {
-  const mailOptions = {
-    from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
-    to: toEmail,
-    subject: `📦 SmartSurplus AI — Delivery Verification PIN: ${otp}`,
-    html: `
+  const html = `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #0F172A; border-radius: 16px; overflow: hidden; border: 1px solid #1E2F4D;">
         <div style="height: 6px; background: linear-gradient(90deg, #10b981, #f59e0b, #06b6d4);"></div>
         <div style="padding: 32px 28px;">
@@ -94,17 +108,14 @@ const sendDeliveryOtpEmail = async (toEmail, recipientName, otp, resourceTitle, 
           </p>
         </div>
       </div>
-    `
-  };
+    `;
 
-  try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[EMAIL] Delivery OTP sent to ${toEmail} — MessageId: ${info.messageId}`);
-    return { success: true, messageId: info.messageId };
-  } catch (error) {
-    console.error(`[EMAIL ERROR] Failed to send delivery OTP to ${toEmail}:`, error.message);
-    return { success: false, error: error.message };
-  }
+  return dispatchMail({
+    to: toEmail,
+    subject: `SmartSurplus AI — Delivery Verification PIN: ${otp}`,
+    html,
+    contextLabel: 'Delivery OTP'
+  });
 };
 
 module.exports = {

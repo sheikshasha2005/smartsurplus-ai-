@@ -134,7 +134,7 @@ const sendDeliveryOtp = async (req, res) => {
   if (!emailResult.success) {
     return res.status(500).json({
       success: false,
-      message: 'Failed to send OTP email to customer. Please try again.'
+      message: emailResult.error || 'Failed to send OTP email to customer. Please try again.'
     });
   }
 
